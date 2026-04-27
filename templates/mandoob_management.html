@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}إدارة المناديب{% endblock %}
+
+{% block header_title %}إدارة حسابات المناديب <span class="text-sm font-normal text-slate-500">(التحكم بالصلاحيات)</span>{% endblock %}
+
+{% block content %}
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="glass-panel p-6 rounded-3xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-slate-500 text-xs font-bold mb-1">إجمالي الحسابات</p>
+                <h3 class="text-2xl font-bold">{{ mandoobs|length }}</h3>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center text-xl"><i class="fa-solid fa-id-card"></i></div>
+        </div>
+        <div class="glass-panel p-6 rounded-3xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-slate-500 text-xs font-bold mb-1">مناديب نشطون</p>
+                <h3 class="text-2xl font-bold text-emerald-600">
+                    {{ mandoobs|selectattr('user.is_active', 'equalto', True)|list|length }}
+                </h3>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl"><i class="fa-solid fa-user-check"></i></div>
+        </div>
+        <div class="glass-panel p-6 rounded-3xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-slate-500 text-xs font-bold mb-1">حسابات معطلة</p>
+                <h3 class="text-2xl font-bold text-rose-600">
+                    {{ mandoobs|selectattr('user.is_active', 'equalto', False)|list|length }}
+                </h3>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl"><i class="fa-solid fa-user-slash"></i></div>
+        </div>
+    </div>
+
+    <div class="glass-panel rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+            <h3 class="font-bold text-lg text-slate-800">قائمة المناديب</h3>
+            <div class="relative w-64">
+                <input type="text" id="mandoobSearch" placeholder="بحث باسم المندوب..." class="w-full bg-white border border-slate-200 rounded-xl py-2 pr-10 pl-4 text-sm outline-none focus:border-primary">
+                <i class="fa-solid fa-search absolute right-3 top-2.5 text-slate-400"></i>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-right border-separate border-spacing-y-2 px-6">
+                <thead>
+                    <tr class="text-slate-400 text-sm">
+                        <th class="p-4 font-medium">المندوب</th>
+                        <th class="p-4 font-medium">اسم المستخدم</th>
+                        <th class="p-4 font-medium">الشقة الحالية</th>
+                        <th class="p-4 font-medium">الحالة</th>
+                        <th class="p-4 font-medium text-center">الإجراء</th>
+                    </tr>
+                </thead>
+                <tbody id="mandoobTableBody">
+                    {% for item in mandoobs %}
+                    <tr class="bg-white dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-2xl hover:bg-slate-50 transition mandoob-row" data-name="{{ item.user.name }}">
+                        <td class="p-4 font-bold rounded-r-2xl">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-600 uppercase">{{ item.user.name[0] }}</div>
+                                <span>{{ item.user.name }}</span>
+                            </div>
+                        </td>
+                        <td class="p-4 text-slate-500 font-mono text-sm" dir="ltr">{{ item.user.username }}</td>
+                        <td class="p-4">
+                            {% if item.student_info %}
+                                <span class="bg-blue-50 text-blue-600 px-3 py-1 rounded-lg text-xs font-bold">شقة {{ item.student_info.apartment_number }}</span>
+                            {% else %}
+                                <span class="text-slate-400 text-xs italic">غير مرتبطب بشقة حالياً</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-4">
+                            {% if item.user.is_active %}
+                                <span class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-xs font-bold border border-emerald-200">نشط</span>
+                            {% else %}
+                                <span class="bg-rose-100 text-rose-700 px-3 py-1 rounded-full text-xs font-bold border border-rose-200">معطل</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-4 rounded-l-2xl text-center">
+                            <div class="flex justify-center gap-2">
+                                <a href="{{ url_for('toggle_mandoob', user_id=item.user.id) }}" 
+                                   class="px-4 py-2 rounded-xl text-xs font-bold transition shadow-sm
+                                   {% if item.user.is_active %}bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white{% else %}bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white{% endif %}">
+                                    {% if item.user.is_active %}<i class="fa-solid fa-power-off ml-1"></i> تعطيل{% else %}<i class="fa-solid fa-check ml-1"></i> تفعيل{% endif %}
+                                </a>
+                                
+                                {% if item.student_info %}
+                                <form action="{{ url_for('revoke_mandoob', student_id=item.student_info.id) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من حذف حساب المندوب نهائياً؟');">
+                                    <button type="submit" class="p-2 rounded-xl bg-slate-100 text-slate-400 hover:bg-rose-600 hover:text-white transition">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // بحث سريع في صفحة المناديب
+    document.getElementById('mandoobSearch').addEventListener('keyup', function() {
+        let query = this.value.toLowerCase();
+        document.querySelectorAll('.mandoob-row').forEach(row => {
+            let name = row.getAttribute('data-name').toLowerCase();
+            row.style.display = name.includes(query) ? '' : 'none';
+        });
+    });
+</script>
+{% endblock %}

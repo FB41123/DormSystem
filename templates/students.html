@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block title %}إدارة الطلاب{% endblock %}
+
+{% block header_title %}إدارة الطلاب <span class="text-sm font-normal text-slate-500">(الأرشيف والتسجيل)</span>{% endblock %}
+
+{% block content %}
+    {% with messages = get_flashed_messages(category_filter=["success"]) %}
+      {% if messages %}
+        <div class="bg-emerald-100 border border-emerald-400 text-emerald-700 px-4 py-3 rounded relative mb-4 shadow-sm">
+          <span class="block sm:inline font-bold"><i class="fa-solid fa-check-circle ml-1"></i> {{ messages[0] }}</span>
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="flex justify-between items-center mb-6">
+        <div class="flex gap-3 w-3/4">
+            <div class="relative flex-1">
+                <input type="text" id="searchInput" onkeyup="filterTable()" placeholder="بحث باسم الطالب..." class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg py-2 pr-10 pl-4 outline-none shadow-sm">
+                <i class="fa-solid fa-search absolute right-3 top-3 text-slate-400"></i>
+            </div>
+            <select id="aptFilter" onchange="filterTable()" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg p-2 outline-none shadow-sm text-sm">
+                <option value="all">كل الشقق</option>
+                <option value="2">شقة 2</option><option value="3">شقة 3</option><option value="4">شقة 4</option>
+                <option value="5">شقة 5</option><option value="6">شقة 6</option><option value="7">شقة 7</option>
+                <option value="8">شقة 8</option><option value="9">شقة 9</option><option value="10">شقة 10</option>
+                <option value="11">شقة 11</option><option value="12">شقة 12</option>
+            </select>
+            <select id="statusFilter" onchange="filterTable()" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg p-2 outline-none shadow-sm text-sm">
+                <option value="all">كل الحالات</option>
+                <option value="فعال">نشط</option>
+                <option value="في إجازة">في إجازة</option>
+                <option value="مفصول">مفصول</option>
+                <option value="تخرج">تخرج</option>
+            </select>
+        </div>
+        <button onclick="toggleModal('addStudentModal')" class="bg-primary hover:bg-blue-600 text-white px-5 py-2 rounded-lg font-bold transition shadow-lg flex items-center">
+            <i class="fa-solid fa-user-plus ml-2"></i> إضافة طالب جديد
+        </button>
+    </div>
+
+    <div class="glass-panel rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+        <table class="w-full text-right" id="studentsTable">
+            <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 text-sm">
+                <tr>
+                    <th class="p-4 font-bold border-b dark:border-slate-700">م</th>
+                    <th class="p-4 font-bold border-b dark:border-slate-700">اسم الطالب</th>
+                    <th class="p-4 font-bold border-b dark:border-slate-700">الشقة</th>
+                    <th class="p-4 font-bold border-b dark:border-slate-700">الغرفة</th>
+                    <th class="p-4 font-bold border-b dark:border-slate-700">الحالة</th>
+                    <th class="p-4 font-bold border-b dark:border-slate-700">إجراءات</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                {% for student in students %}
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition student-row" 
+                    data-name="{{ student.full_name }}" data-apt="{{ student.apartment_number }}" data-status="{{ student.status }}">
+                    <td class="p-4 text-slate-500 font-bold">{{ loop.index }}</td>
+                    <td class="p-4 font-bold">{{ student.full_name }}</td>
+                    <td class="p-4"><span class="bg-slate-200 dark:bg-slate-700 px-3 py-1 rounded-md text-sm font-bold">شقة {{ student.apartment_number }}</span></td>
+                    <td class="p-4 font-bold text-slate-500">غرفة {{ student.room_number }}</td>
+                    <td class="p-4">
+                        {% if student.status == 'فعال' %}
+                            <span class="text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full text-xs font-bold">نشط</span>
+                        {% elif student.status == 'في إجازة' %}
+                            <span class="text-purple-700 bg-purple-100 px-3 py-1 rounded-full text-xs font-bold">في إجازة</span>
+                        {% elif student.status == 'تخرج' %}
+                            <span class="text-blue-700 bg-blue-100 px-3 py-1 rounded-full text-xs font-bold">تخرج</span>
+                        {% elif student.status == 'مفصول' %}
+                            <span class="text-rose-700 bg-rose-100 px-3 py-1 rounded-full text-xs font-bold">مفصول</span>
+                        {% else %}
+                            <span class="text-slate-500 bg-slate-200 px-3 py-1 rounded-full text-xs font-bold">{{ student.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="p-4 flex gap-3">
+                        <button type="button" 
+                                data-id="{{ student.id }}" 
+                                data-name="{{ student.full_name }}" 
+                                data-apt="{{ student.apartment_number }}" 
+                                data-room="{{ student.room_number }}" 
+                                data-status="{{ student.status }}"
+                                onclick="openEditModal(this)" 
+                                title="تعديل" 
+                                class="text-blue-500 hover:text-blue-700 bg-blue-50 p-2 rounded-lg transition">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="p-8 text-center text-slate-500">الجدول فارغ.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div id="addStudentModal" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-sm z-50 justify-center items-center">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+            <div class="p-5 border-b border-slate-200 flex justify-between">
+                <h3 class="font-bold text-lg text-primary">تسجيل طالب جديد</h3>
+                <button onclick="toggleModal('addStudentModal')" class="text-rose-500"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+          <form action="{{ url_for('manage_students') }}" method="POST" class="p-6 space-y-5">
+                <div>
+                    <label class="block text-sm font-bold mb-2 text-slate-700 dark:text-slate-300">الاسم الرباعي</label>
+                    <input type="text" name="full_name" required placeholder="مثال: أحمد محمد عبدالله" class="w-full bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl p-3 outline-none focus:border-primary transition">
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-bold mb-2 text-slate-700 dark:text-slate-300">رقم الشقة</label>
+                        <select name="apartment_number" required class="w-full bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl p-3 outline-none focus:border-primary transition font-bold">
+                            {% for i in range(2, 13) %}
+                                <option value="{{ i }}">شقة {{ i }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold mb-2 text-slate-700 dark:text-slate-300">رقم الغرفة</label>
+                        <select name="room_number" required class="w-full bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl p-3 outline-none focus:border-primary transition font-bold">
+                            {% for i in range(1, 6) %}
+                                <option value="{{ i }}">غرفة {{ i }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="flex gap-3 pt-2">
+                    <button type="submit" class="flex-1 bg-primary hover:bg-blue-600 text-white py-3 rounded-xl font-bold transition shadow-lg shadow-blue-200/50 dark:shadow-none">حفظ</button>
+                    <button type="button" onclick="toggleModal('addStudentModal')" class="flex-1 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 py-3 rounded-xl font-bold transition">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="editStudentModal" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-sm z-50 justify-center items-center">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border-t-4 border-amber-500">
+            <div class="p-5 border-b border-slate-200 flex justify-between">
+                <h3 class="font-bold text-lg text-amber-600">تعديل بيانات الطالب</h3>
+                <button onclick="toggleModal('editStudentModal')" class="text-rose-500"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+          <form id="editForm" method="POST" class="p-6 space-y-5">
+                <div>
+                    <label class="block text-sm font-bold mb-2 text-slate-700 dark:text-slate-300">الاسم الرباعي</label>
+                    <input type="text" id="edit_name" name="full_name" required class="w-full bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl p-3 outline-none focus:border-amber-500 transition">
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-bold mb-2 text-slate-700 dark:text-slate-300">رقم الشقة</label>
+                        <select id="edit_apt" name="apartment_number" required class="w-full bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl p-3 outline-none focus:border-amber-500 transition font-bold">
+                            {% for i in range(2, 13) %}
+                                <option value="{{ i }}">شقة {{ i }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold mb-2 text-slate-700 dark:text-slate-300">رقم الغرفة</label>
+                        <select id="edit_room" name="room_number" required class="w-full bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl p-3 outline-none focus:border-amber-500 transition font-bold">
+                            {% for i in range(1, 6) %}
+                                <option value="{{ i }}">غرفة {{ i }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-bold mb-2 text-slate-700 dark:text-slate-300">حالة الطالب</label>
+                    <select id="edit_status" name="status" required class="w-full bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl p-3 outline-none focus:border-amber-500 transition font-bold">
+                        <option value="فعال" class="text-emerald-600">نشط (فعال)</option>
+                        <option value="في إجازة" class="text-purple-600">في إجازة</option>
+                        <option value="تخرج" class="text-blue-600">تخرج</option>
+                        <option value="مفصول" class="text-rose-600">مفصول</option>
+                    </select>
+                </div>
+                
+                <div class="flex gap-3 pt-2">
+                    <button type="submit" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white py-3 rounded-xl font-bold transition shadow-lg shadow-amber-200/50 dark:shadow-none">تحديث البيانات</button>
+                    <button type="button" onclick="toggleModal('editStudentModal')" class="flex-1 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 py-3 rounded-xl font-bold transition">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // دالة تعبئة بيانات الطالب في نافذة التعديل
+    function openEditModal(buttonElement) {
+        const id = buttonElement.getAttribute('data-id');
+        const name = buttonElement.getAttribute('data-name');
+        const apt = buttonElement.getAttribute('data-apt');
+        const room = buttonElement.getAttribute('data-room');
+        const status = buttonElement.getAttribute('data-status');
+
+        // توجيه الرابط للباك إند
+        document.getElementById('editForm').action = '/edit_student/' + id;
+        
+        // تعبئة الحقول
+        document.getElementById('edit_name').value = name;
+        document.getElementById('edit_apt').value = apt;
+        document.getElementById('edit_room').value = room;
+        
+        // ضبط الحالة
+        if (status === 'فعال' || status === 'نشط') { 
+            document.getElementById('edit_status').value = 'فعال'; 
+        } else { 
+            document.getElementById('edit_status').value = status; 
+        }
+        
+        // استدعاء دالة الفتح من ملف main.js
+        toggleModal('editStudentModal');
+    }
+
+// رجعنا هذي الدالة هنا مؤقتاً لضمان عمل الأزرار حتى يقرأ المتصفح ملف main.js
+    function toggleModal(modalID) {
+        const modal = document.getElementById(modalID);
+        if(modal) {
+            modal.classList.toggle('hidden');
+            modal.classList.toggle('flex');
+        }
+    }
+
+    // دالة الفلترة الذكية
+    function filterTable() {
+        const searchVal = document.getElementById('searchInput').value.toLowerCase();
+        const aptVal = document.getElementById('aptFilter').value;
+        const statusVal = document.getElementById('statusFilter').value;
+        const rows = document.querySelectorAll('.student-row');
+        
+        rows.forEach(row => {
+            const matchSearch = row.getAttribute('data-name').toLowerCase().includes(searchVal);
+            const matchApt = (aptVal === 'all') || (row.getAttribute('data-apt') === aptVal);
+            const matchStatus = (statusVal === 'all') || (row.getAttribute('data-status') === statusVal);
+            
+            row.style.display = (matchSearch && matchApt && matchStatus) ? '' : 'none';
+        });
+    }
+</script>
+{% endblock %}

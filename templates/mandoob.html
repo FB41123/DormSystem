@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة المندوب - التحضير اليومي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .welcome-text h1 {
+            color: #2c3e50;
+            margin: 0 0 5px 0;
+            font-size: 24px;
+        }
+        .welcome-text p {
+            color: #7f8c8d;
+            margin: 0;
+            font-size: 16px;
+        }
+        .time-badge {
+            background: #e8f4f8;
+            color: #2980b9;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            text-align: center;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 15px;
+            text-align: right;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background-color: #f8f9fa;
+            color: #2c3e50;
+        }
+        tr:hover {
+            background-color: #fcfcfc;
+        }
+        /* تصميم أزرار الاختيار (الراديو) */
+        .status-options {
+            display: flex;
+            gap: 15px;
+        }
+        .status-options label {
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            transition: 0.3s;
+        }
+        .status-options input[type="radio"] {
+            display: none;
+        }
+        .status-options input[value="حاضر"]:checked + label { background-color: #2ecc71; color: white; border-color: #2ecc71; }
+        .status-options input[value="غائب"]:checked + label { background-color: #e74c3c; color: white; border-color: #e74c3c; }
+        .status-options input[value="مستأذن"]:checked + label { background-color: #f1c40f; color: white; border-color: #f1c40f; }
+        
+        .submit-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background-color: #34495e;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-family: inherit;
+            margin-top: 30px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .submit-btn:hover {
+            background-color: #2c3e50;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="welcome-text">
+            <h1>مرحباً، {{ name }} 👋</h1>
+            <p>مندوب شقة رقم ({{ apt }})</p>
+        </div>
+        <div class="time-badge">
+            <div id="current-date">{{ date }}</div>
+            <div id="clock">00:00:00</div>
+        </div>
+    </div>
+
+    <form action="/submit_attendance" method="POST">
+        <table>
+            <thead>
+                <tr>
+                    <th>الرقم</th>
+                    <th>اسم الطالب</th>
+                    <th>حالة الحضور</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ student.full_name }}</strong></td>
+                    <td>
+                        <div class="status-options">
+                            <input type="radio" id="present_{{ student.id }}" name="status_{{ student.id }}" value="حاضر" checked>
+                            <label for="present_{{ student.id }}">حاضر</label>
+
+                            <input type="radio" id="absent_{{ student.id }}" name="status_{{ student.id }}" value="غائب">
+                            <label for="absent_{{ student.id }}">غائب</label>
+
+                            <input type="radio" id="excused_{{ student.id }}" name="status_{{ student.id }}" value="مستأذن">
+                            <label for="excused_{{ student.id }}">مستأذن</label>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <button type="submit" class="submit-btn">إرسال التحضير</button>
+    </form>
+</div>
+
+<script>
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('clock').textContent = now.toLocaleTimeString('ar-SA');
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+</script>
+
+</body>
+</html>
